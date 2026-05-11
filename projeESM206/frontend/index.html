@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ESM206 Mühendislik Mekaniği-II Simülasyon Dashboard - 5 farklı mekanik sistem simülasyonu">
+    <title>ESM206 — Mühendislik Mekaniği Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="header-content">
+            <div class="logo-group">
+                <div class="logo-icon">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="14" stroke="url(#grad1)" stroke-width="2.5"/>
+                        <path d="M10 20L16 8L22 20" stroke="url(#grad1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="16" cy="22" r="2" fill="url(#grad1)"/>
+                        <defs>
+                            <linearGradient id="grad1" x1="0" y1="0" x2="32" y2="32">
+                                <stop offset="0%" stop-color="#6366f1"/>
+                                <stop offset="100%" stop-color="#a855f7"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="logo-title">ESM206</h1>
+                    <p class="logo-subtitle">Mühendislik Mekaniği-II Simülasyonları</p>
+                </div>
+            </div>
+            <nav class="nav-tabs" id="navTabs">
+                <button class="nav-tab active" data-tab="vinc" id="nav-vinc">
+                    <span class="tab-icon">🏗️</span>
+                    <span class="tab-label">Vinç</span>
+                </button>
+                <button class="nav-tab" data-tab="baraj" id="nav-baraj">
+                    <span class="tab-icon">🌊</span>
+                    <span class="tab-label">Baraj</span>
+                </button>
+                <button class="nav-tab" data-tab="ruzgar" id="nav-ruzgar">
+                    <span class="tab-icon">💨</span>
+                    <span class="tab-label">Rüzgar</span>
+                </button>
+                <button class="nav-tab" data-tab="gunes" id="nav-gunes">
+                    <span class="tab-icon">☀️</span>
+                    <span class="tab-label">Güneş Paneli</span>
+                </button>
+                <button class="nav-tab" data-tab="santrifuj" id="nav-santrifuj">
+                    <span class="tab-icon">⚙️</span>
+                    <span class="tab-label">Santrifüj</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- ========== PROJE 1: Vinç ========== -->
+        <section class="sim-panel active" id="panel-vinc">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">Elektrikli Vinç Simülasyonu</h2>
+                    <p class="panel-desc">Doğrusal hareket — Euler yöntemi ile yük kaldırma analizi</p>
+                </div>
+                <div class="badge badge-blue">Doğrusal Kinetik</div>
+            </div>
+
+            <div class="panel-grid">
+                <!-- Controls -->
+                <div class="controls-card glass-card">
+                    <h3 class="card-title">Parametreler</h3>
+                    <div class="control-group">
+                        <label class="control-label" for="vinc-mass">
+                            Kütle (kg)
+                            <span class="control-value" id="vinc-mass-val">100</span>
+                        </label>
+                        <input type="range" class="slider" id="vinc-mass" min="10" max="500" value="100" step="5">
+                        <div class="slider-range"><span>10</span><span>500</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="vinc-force">
+                            Motor Kuvveti (N)
+                            <span class="control-value" id="vinc-force-val">1200</span>
+                        </label>
+                        <input type="range" class="slider" id="vinc-force" min="500" max="5000" value="1200" step="50">
+                        <div class="slider-range"><span>500</span><span>5000</span></div>
+                    </div>
+                    <button class="btn-simulate" id="vinc-run" onclick="runSimulation('vinc')">
+                        <span class="btn-icon">▶</span> Simülasyonu Çalıştır
+                    </button>
+
+                    <!-- Metrics -->
+                    <div class="metrics-grid" id="vinc-metrics">
+                        <div class="metric-card">
+                            <span class="metric-label">Maks. Yükseklik</span>
+                            <span class="metric-value" id="vinc-max-y">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Maks. Hız</span>
+                            <span class="metric-value" id="vinc-max-v">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Toplam İş</span>
+                            <span class="metric-value" id="vinc-max-w">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">İvme</span>
+                            <span class="metric-value" id="vinc-accel">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="charts-area">
+                    <div class="chart-card glass-card">
+                        <h3 class="card-title">Yükseklik & Hız — Zaman</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="vinc-chart1"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card glass-card">
+                        <h3 class="card-title">Motorun Yaptığı İş (Joule)</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="vinc-chart2"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formula -->
+            <div class="formula-card glass-card">
+                <h3 class="card-title">Matematiksel Model</h3>
+                <div class="formula-content">
+                    <div class="formula-item">
+                        <span class="formula-label">Hareket Denklemi:</span>
+                        <span class="formula-eq">m · a = F_motor − m · g</span>
+                    </div>
+                    <div class="formula-item">
+                        <span class="formula-label">Euler Adımı:</span>
+                        <span class="formula-eq">v(t+Δt) = v(t) + a·Δt &nbsp;|&nbsp; y(t+Δt) = y(t) + v·Δt</span>
+                    </div>
+                    <div class="formula-item">
+                        <span class="formula-label">İş:</span>
+                        <span class="formula-eq">W = ΣF_motor · Δy</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== PROJE 2: Baraj ========== -->
+        <section class="sim-panel" id="panel-baraj">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">Baraj Kapağı Su Jeti</h2>
+                    <p class="panel-desc">Eğik atış — Suyun kapaktan türbine yörünge analizi</p>
+                </div>
+                <div class="badge badge-cyan">Eğik Atış</div>
+            </div>
+
+            <div class="panel-grid">
+                <div class="controls-card glass-card">
+                    <h3 class="card-title">Parametreler</h3>
+                    <div class="control-group">
+                        <label class="control-label" for="baraj-v0">
+                            Çıkış Hızı (m/s)
+                            <span class="control-value" id="baraj-v0-val">20</span>
+                        </label>
+                        <input type="range" class="slider" id="baraj-v0" min="5" max="50" value="20" step="1">
+                        <div class="slider-range"><span>5</span><span>50</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="baraj-theta">
+                            Açı (derece)
+                            <span class="control-value" id="baraj-theta-val">30</span>
+                        </label>
+                        <input type="range" class="slider" id="baraj-theta" min="-30" max="60" value="30" step="1">
+                        <div class="slider-range"><span>-30</span><span>60</span></div>
+                    </div>
+                    <button class="btn-simulate" id="baraj-run" onclick="runSimulation('baraj')">
+                        <span class="btn-icon">▶</span> Simülasyonu Çalıştır
+                    </button>
+
+                    <div class="metrics-grid" id="baraj-metrics">
+                        <div class="metric-card">
+                            <span class="metric-label">Çarpma Hızı</span>
+                            <span class="metric-value" id="baraj-v-impact">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Uçuş Süresi</span>
+                            <span class="metric-value" id="baraj-flight">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Maks. Yükseklik</span>
+                            <span class="metric-value" id="baraj-max-y">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Menzil</span>
+                            <span class="metric-value" id="baraj-range">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-area">
+                    <div class="chart-card glass-card chart-full">
+                        <h3 class="card-title">Su Yörüngesi (x–y düzlemi)</h3>
+                        <div class="chart-wrapper chart-wrapper-large">
+                            <canvas id="baraj-chart1"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="formula-card glass-card">
+                <h3 class="card-title">Matematiksel Model</h3>
+                <div class="formula-content">
+                    <div class="formula-item">
+                        <span class="formula-label">Kinematik:</span>
+                        <span class="formula-eq">vx = v₀·cos(θ) &nbsp;|&nbsp; vy(t+Δt) = vy(t) − g·Δt</span>
+                    </div>
+                    <div class="formula-item">
+                        <span class="formula-label">Konum:</span>
+                        <span class="formula-eq">x(t+Δt) = x(t) + vx·Δt &nbsp;|&nbsp; y(t+Δt) = y(t) + vy·Δt</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== PROJE 3: Rüzgar ========== -->
+        <section class="sim-panel" id="panel-ruzgar">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">Rüzgar Ölçümü — İzafi Hareket</h2>
+                    <p class="panel-desc">Hareketli araç üzerinde görünen (apparent) rüzgar vektör analizi</p>
+                </div>
+                <div class="badge badge-green">Vektörel Analiz</div>
+            </div>
+
+            <div class="panel-grid">
+                <div class="controls-card glass-card">
+                    <h3 class="card-title">Parametreler</h3>
+                    <div class="control-group">
+                        <label class="control-label" for="ruzgar-vcar">
+                            Araç Hızı (m/s)
+                            <span class="control-value" id="ruzgar-vcar-val">20</span>
+                        </label>
+                        <input type="range" class="slider" id="ruzgar-vcar" min="0" max="40" value="20" step="1">
+                        <div class="slider-range"><span>0</span><span>40</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="ruzgar-vwind">
+                            Rüzgar Hızı (m/s)
+                            <span class="control-value" id="ruzgar-vwind-val">15</span>
+                        </label>
+                        <input type="range" class="slider" id="ruzgar-vwind" min="0" max="40" value="15" step="1">
+                        <div class="slider-range"><span>0</span><span>40</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="ruzgar-angle">
+                            Rüzgar Açısı (°)
+                            <span class="control-value" id="ruzgar-angle-val">45</span>
+                        </label>
+                        <input type="range" class="slider" id="ruzgar-angle" min="0" max="360" value="45" step="5">
+                        <div class="slider-range"><span>0</span><span>360</span></div>
+                    </div>
+                    <button class="btn-simulate" id="ruzgar-run" onclick="runSimulation('ruzgar')">
+                        <span class="btn-icon">▶</span> Simülasyonu Çalıştır
+                    </button>
+
+                    <div class="metrics-grid" id="ruzgar-metrics">
+                        <div class="metric-card">
+                            <span class="metric-label">Hissedilen Hız</span>
+                            <span class="metric-value" id="ruzgar-app-speed">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Hissedilen Açı</span>
+                            <span class="metric-value" id="ruzgar-app-angle">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-area">
+                    <div class="chart-card glass-card chart-full">
+                        <h3 class="card-title">Vektörel Hız Diyagramı</h3>
+                        <div class="chart-wrapper chart-wrapper-large">
+                            <canvas id="ruzgar-chart1"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="formula-card glass-card">
+                <h3 class="card-title">Matematiksel Model</h3>
+                <div class="formula-content">
+                    <div class="formula-item">
+                        <span class="formula-label">İzafi Rüzgar:</span>
+                        <span class="formula-eq">V_izafi = V_rüzgar − V_araç</span>
+                    </div>
+                    <div class="formula-item">
+                        <span class="formula-label">Bileşenler:</span>
+                        <span class="formula-eq">Vx = Vw·cos(α) − Vc &nbsp;|&nbsp; Vy = Vw·sin(α)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== PROJE 4: Güneş Paneli ========== -->
+        <section class="sim-panel" id="panel-gunes">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">Güneş Paneli Taşıma Bandı</h2>
+                    <p class="panel-desc">Kartezyen kinetik — Eğik düzlemde sürtünmeli kayma analizi</p>
+                </div>
+                <div class="badge badge-orange">Kartezyen Kinetik</div>
+            </div>
+
+            <div class="panel-grid">
+                <div class="controls-card glass-card">
+                    <h3 class="card-title">Parametreler</h3>
+                    <div class="control-group">
+                        <label class="control-label" for="gunes-theta">
+                            Bant Eğimi (°)
+                            <span class="control-value" id="gunes-theta-val">20</span>
+                        </label>
+                        <input type="range" class="slider" id="gunes-theta" min="0" max="60" value="20" step="1">
+                        <div class="slider-range"><span>0</span><span>60</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="gunes-mu">
+                            Sürtünme Katsayısı (μ)
+                            <span class="control-value" id="gunes-mu-val">0.30</span>
+                        </label>
+                        <input type="range" class="slider" id="gunes-mu" min="0.01" max="1.0" value="0.3" step="0.01">
+                        <div class="slider-range"><span>0.01</span><span>1.00</span></div>
+                    </div>
+                    <button class="btn-simulate" id="gunes-run" onclick="runSimulation('gunes')">
+                        <span class="btn-icon">▶</span> Simülasyonu Çalıştır
+                    </button>
+
+                    <div class="metrics-grid" id="gunes-metrics">
+                        <div class="metric-card">
+                            <span class="metric-label">Durum</span>
+                            <span class="metric-value" id="gunes-status">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Enerji Kaybı</span>
+                            <span class="metric-value" id="gunes-energy">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Maks. Hız</span>
+                            <span class="metric-value" id="gunes-max-v">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Son Mesafe</span>
+                            <span class="metric-value" id="gunes-max-x">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-area">
+                    <div class="chart-card glass-card">
+                        <h3 class="card-title">Mesafe & Hız — Zaman</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="gunes-chart1"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card glass-card">
+                        <h3 class="card-title">Sürtünme Enerji Kaybı (Joule)</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="gunes-chart2"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="formula-card glass-card">
+                <h3 class="card-title">Matematiksel Model</h3>
+                <div class="formula-content">
+                    <div class="formula-item">
+                        <span class="formula-label">Kayma Şartı:</span>
+                        <span class="formula-eq">sin(θ) > μ·cos(θ)</span>
+                    </div>
+                    <div class="formula-item">
+                        <span class="formula-label">İvme:</span>
+                        <span class="formula-eq">a = g·sin(θ) − μ·g·cos(θ)</span>
+                    </div>
+                    <div class="formula-item">
+                        <span class="formula-label">Kayıp Enerji:</span>
+                        <span class="formula-eq">E = Σ(μ·m·g·cos(θ))·Δx</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== PROJE 5: Santrifüj ========== -->
+        <section class="sim-panel" id="panel-santrifuj">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 class="panel-title">Santrifüj Regülatör</h2>
+                    <p class="panel-desc">Polar kinetik — Merkezkaç kuvvet ile denge açısı analizi</p>
+                </div>
+                <div class="badge badge-purple">Polar Kinetik</div>
+            </div>
+
+            <div class="panel-grid">
+                <div class="controls-card glass-card">
+                    <h3 class="card-title">Parametreler</h3>
+                    <div class="control-group">
+                        <label class="control-label" for="santrifuj-omega">
+                            Açısal Hız (rad/s)
+                            <span class="control-value" id="santrifuj-omega-val">5.0</span>
+                        </label>
+                        <input type="range" class="slider" id="santrifuj-omega" min="1" max="15" value="5" step="0.5">
+                        <div class="slider-range"><span>1</span><span>15</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="santrifuj-mass">
+                            Flyball Kütlesi (kg)
+                            <span class="control-value" id="santrifuj-mass-val">2.0</span>
+                        </label>
+                        <input type="range" class="slider" id="santrifuj-mass" min="0.5" max="10" value="2" step="0.5">
+                        <div class="slider-range"><span>0.5</span><span>10</span></div>
+                    </div>
+                    <button class="btn-simulate" id="santrifuj-run" onclick="runSimulation('santrifuj')">
+                        <span class="btn-icon">▶</span> Simülasyonu Çalıştır
+                    </button>
+
+                    <div class="metrics-grid" id="santrifuj-metrics">
+                        <div class="metric-card">
+                            <span class="metric-label">Denge Açısı</span>
+                            <span class="metric-value" id="santrifuj-final-angle">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Normal İvme</span>
+                            <span class="metric-value" id="santrifuj-final-an">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-area">
+                    <div class="chart-card glass-card">
+                        <h3 class="card-title">Regülatör Açısı — Zaman</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="santrifuj-chart1"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card glass-card">
+                        <h3 class="card-title">Normal İvme (m/s²)</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="santrifuj-chart2"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="formula-card glass-card">
+                <h3 class="card-title">Matematiksel Model</h3>
+                <div class="formula-content">
+                    <div class="formula-item">
+                        <span class="formula-label">Hareket Denklemi:</span>
+                        <span class="formula-eq">φ̈ = ω²·sin(φ)·cos(φ) − (g/L)·((M+m)/m)·sin(φ) − c·φ̇</span>
+                    </div>
+                    <div class="formula-item">
+                        <span class="formula-label">Normal İvme:</span>
+                        <span class="formula-eq">aₙ = r · ω² &nbsp;|&nbsp; r = L·sin(φ)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>ESM206 Mühendislik Mekaniği-II &bull; Simülasyon Dashboard &bull; Docker Container</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
